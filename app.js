@@ -470,6 +470,13 @@ const dom = {
   statusPitch : document.getElementById('status-pitch'),
   statusChord : document.getElementById('status-chord'),
   statusLyric : document.getElementById('status-lyric'),
+  modeBadge   : document.getElementById('mode-badge'),
+  modeBadgeText : document.getElementById('mode-badge-text'),
+  sidebarRight : document.getElementById('sidebar-right'),
+  inspectorSummaryText : document.getElementById('inspector-summary-text'),
+  uiModeToggle : document.getElementById('ui-mode-toggle'),
+  headerSettingsToggle : document.getElementById('header-settings-toggle'),
+  advancedToolbar : document.getElementById('advanced-toolbar'),
 
   /* lyric style controls */
   lyricFont       : document.getElementById('lyric-font'),
@@ -4106,6 +4113,45 @@ dom.btnChordDiagram?.addEventListener('click', () => {
 });
 dom.btnLyric.addEventListener('click', toggleLyricMode);
 
+function setAdvancedToolbarExpanded(expanded) {
+  document.body.classList.toggle('toolbar-collapsed', !expanded);
+  if (dom.headerSettingsToggle) {
+    dom.headerSettingsToggle.setAttribute('aria-expanded', String(expanded));
+    dom.headerSettingsToggle.textContent = expanded ? '설정 접기' : '설정 펼치기';
+  }
+}
+
+function setSimpleUiMode(enabled) {
+  document.body.classList.toggle('simple-ui-mode', enabled);
+  if (dom.uiModeToggle) {
+    dom.uiModeToggle.setAttribute('aria-pressed', String(!enabled));
+    dom.uiModeToggle.textContent = enabled ? '간편 모드' : '고급 모드';
+    dom.uiModeToggle.title = enabled ? '고급 모드로 전환' : '간편 모드로 전환';
+  }
+  if (enabled) {
+    setAdvancedToolbarExpanded(false);
+    if (dom.headerSettingsToggle) dom.headerSettingsToggle.textContent = '고급 설정 열기';
+  } else {
+    setAdvancedToolbarExpanded(true);
+  }
+}
+
+dom.headerSettingsToggle?.addEventListener('click', () => {
+  if (document.body.classList.contains('simple-ui-mode')) {
+    setSimpleUiMode(false);
+    return;
+  }
+  const isExpanded = !document.body.classList.contains('toolbar-collapsed');
+  setAdvancedToolbarExpanded(!isExpanded);
+});
+
+dom.uiModeToggle?.addEventListener('click', () => {
+  setSimpleUiMode(!document.body.classList.contains('simple-ui-mode'));
+  updateStatusBar();
+});
+
+setSimpleUiMode(false);
+
 /* ── Repeat Mode ── */
 function exitRepeatMode() {
   appState.repeatMode     = false;
@@ -4653,6 +4699,64 @@ dom.noteStemColor.addEventListener('input', () => {
    §16  STATUS BAR
    ═══════════════════════════════════════ */
 
+function getModeDescriptor(durLabel) {
+  if (appState.selectedNotes.length) {
+    return { tone: 'selection', text: `음표 ${appState.selectedNotes.length}개 선택됨 · 적용할 도구를 고르세요` };
+  }
+  if (appState.showChordDiagrams && appState.chordMode) return { tone: 'edit', text: '코드도표 입력 중 · 음표 위에 코드 모양을 붙입니다' };
+  if (appState.chordMode) return { tone: 'edit', text: '코드 기호 입력 중 · 음표를 클릭해 코드를 입력하세요' };
+  if (appState.lyricMode) return { tone: 'edit', text: `${appState.lyricVerse + 1}절 가사 입력 중 · 음표를 클릭해 가사를 넣으세요` };
+  if (appState.dynamicsMode && appState.dynamicsSelected) return { tone: 'edit', text: `셈여림 ${appState.dynamicsSelected} 적용 중 · 음표를 클릭하세요` };
+  if (appState.articulationMode && appState.articulationSelected) return { tone: 'edit', text: '아티큘레이션 적용 중 · 음표를 클릭하세요' };
+  if (appState.strumMode && appState.strumSelected) {
+    return { tone: 'edit', text: `${appState.strumSelected === 'down' ? '다운' : '업'} 스트럼 적용 중 · 음표나 쉼표를 클릭하세요` };
+  }
+  if (appState.repeatMode && appState.repeatSelected) return { tone: 'measure', text: '반복 기호 입력 중 · 마디를 클릭하세요' };
+  if (appState.songFormMode && appState.songFormSelected) return { tone: 'measure', text: '곡 형식 입력 중 · 마디를 클릭하세요' };
+  if (appState.measureGapMode) return { tone: 'measure', text: '마디 간격 조정 중 · 마디 사이를 선택하세요' };
+  const voiceLabel = appState.currentVoice === 0 ? '1성부' : '2성부';
+  return { tone: 'insert', text: `${voiceLabel} ${durLabel} 입력 중` };
+}
+
+function updateModeBadge(durLabel) {
+  if (!dom.modeBadge || !dom.modeBadgeText) return;
+  const descriptor = getModeDescriptor(durLabel);
+  dom.modeBadge.dataset.tone = descriptor.tone;
+  dom.modeBadgeText.textContent = descriptor.text;
+}
+
+function getInspectorContext() {
+  if (appState.repeatMode || appState.songFormMode || appState.measureGapMode) return 'measure';
+  return 'note';
+}
+
+function updateInspectorPanel(notes, ci) {
+  if (!dom.sidebarRight) return;
+  const context = getInspectorContext();
+  dom.sidebarRight.dataset.context = context;
+
+  if (!dom.inspectorSummaryText) return;
+
+  if (context === 'measure') {
+    dom.inspectorSummaryText.textContent = '마디에 적용하는 도구가 우선 표시됩니다. 반복, 곡 형식, 마디 간격을 선택한 뒤 악보의 마디를 클릭하세요.';
+    return;
+  }
+
+  if (appState.selectedNotes.length) {
+    dom.inspectorSummaryText.textContent = `선택한 음표 ${appState.selectedNotes.length}개에 적용할 수 있는 도구가 우선 표시됩니다.`;
+    return;
+  }
+
+  if (ci < notes.length) {
+    const note = notes[ci];
+    const noteLabel = note?.isRest ? '쉼표' : '음표';
+    dom.inspectorSummaryText.textContent = `현재 커서의 ${noteLabel}에 적용할 도구가 우선 표시됩니다. 코드, 가사, 스트럼, 성부를 바로 사용할 수 있습니다.`;
+    return;
+  }
+
+  dom.inspectorSummaryText.textContent = '음표를 입력하거나 선택하면 관련 도구가 먼저 보입니다.';
+}
+
 function updateStatusBar() {
   let durLabel = DURATION_LABELS[appState.currentDuration] || '♩ 4분음표';
   if (appState.isDotted) durLabel += ' ·';
@@ -4732,6 +4836,9 @@ function updateStatusBar() {
   } else {
     dom.statusLyric.textContent = '';
   }
+
+  updateModeBadge(durLabel);
+  updateInspectorPanel(notes, ci);
 }
 
 

@@ -367,7 +367,7 @@
           </svg>
           <span class="logo-text">Simple Score</span>
         </div>
-        <div class="entry-mode-badge">간편 입력</div>
+        <button id="ui-mode-toggle" class="entry-mode-badge ui-mode-toggle" type="button" aria-pressed="false" title="간편 모드와 고급 모드 전환">고급 모드</button>
       </div>
 
       <div class="toolbar-sep-v"></div>
@@ -419,11 +419,12 @@
       </div>
 
       <div class="header-row-spacer"></div>
+      <button class="tb-btn header-settings-toggle" id="header-settings-toggle" type="button" aria-expanded="true" title="가사 스타일과 레이아웃 설정 표시/숨기기">설정 접기</button>
       <div id="editor-access-slot"></div>
     </div>
 
     <!-- Row 2: 가사 스타일 | Layout -->
-    <div class="header-row header-row-2">
+    <div class="header-row header-row-2" id="advanced-toolbar">
 
       <!-- 가사 스타일 -->
       <div class="toolbar-group" id="lyric-style-section">
@@ -517,6 +518,15 @@
           <button class="tool-btn" id="btn-dot" title="점음표 (.)">
             <span class="note-symbol">♩.</span><span class="note-label">점음표</span><kbd>.</kbd>
           </button>
+          <button class="tool-btn" id="btn-chord" title="코드 기호 (L)">
+            <span class="note-symbol chord-sym">C⁷</span><span class="note-label">코드</span><kbd>L</kbd>
+          </button>
+          <button class="tool-btn" id="btn-chord-diagram" title="코드 다이어그램 입력">
+            <span class="note-symbol cdp-icon">⊞</span><span class="note-label">코드도표</span>
+          </button>
+          <button class="tool-btn" id="btn-lyric" title="가사 (T)">
+            <span class="note-symbol lyric-sym">A</span><span class="note-label">가사</span><kbd>T</kbd>
+          </button>
           <button class="tool-btn" id="btn-beam-break" title="선택한 8분/16분음표 뒤 빔 끊기">
             <span class="note-symbol">𝅘𝅥𝅮</span><span class="note-label">빔 끊기</span>
           </button>
@@ -535,19 +545,10 @@
           <button class="tool-btn" id="btn-slur-range" title="선택한 음표를 이음줄로 연결 (S)">
             <span class="note-symbol">︶</span><span class="note-label">이음줄</span><kbd>S</kbd>
           </button>
-          <button class="tool-btn" id="btn-chord" title="코드 기호 (L)">
-            <span class="note-symbol chord-sym">C⁷</span><span class="note-label">코드</span><kbd>L</kbd>
-          </button>
-          <button class="tool-btn" id="btn-chord-diagram" title="코드 다이어그램 입력">
-            <span class="note-symbol cdp-icon">⊞</span><span class="note-label">코드도표</span>
-          </button>
-          <button class="tool-btn" id="btn-lyric" title="가사 (T)">
-            <span class="note-symbol lyric-sym">A</span><span class="note-label">가사</span><kbd>T</kbd>
-          </button>
         </div>
       </div>
 
-      <div class="sidebar-section">
+      <div class="sidebar-section" data-simple-advanced="true">
         <h3 class="sidebar-title">잇단음표</h3>
         <div class="tuplet-panel">
           <button class="tool-btn tuplet-toggle" id="btn-tuplet" title="잇단음표 입력 켜기/끄기">
@@ -589,6 +590,10 @@
 
     <!-- Main Workspace -->
     <main id="workspace">
+      <div id="mode-badge" class="mode-badge" data-tone="insert" role="status" aria-live="polite">
+        <span class="mode-badge-kicker">현재 작업</span>
+        <span id="mode-badge-text">4분음표 입력 중</span>
+      </div>
       <div id="score-canvas">
         <!-- Floating chord input (hidden by default) -->
         <input type="text" id="chord-input"
@@ -622,8 +627,13 @@
 
     <!-- Right Sidebar: Repeat + Articulation + Dynamics + Voice -->
     <aside id="sidebar-right">
+      <div class="sidebar-section inspector-card" id="inspector-summary">
+        <h3 class="sidebar-title">선택 속성</h3>
+        <p id="inspector-summary-text">음표를 입력하거나 선택하면 관련 도구가 먼저 보입니다.</p>
+      </div>
+
       <!-- 반복 기호 -->
-      <div class="sidebar-section">
+      <div class="sidebar-section" data-inspector="measure" data-simple-advanced="true">
         <h3 class="sidebar-title">반복</h3>
         <div class="btn-group repeat-buttons">
           <button class="repeat-btn" data-repeat="repeat-start">|: 반복 시작</button>
@@ -641,7 +651,7 @@
       </div>
 
       <!-- 아티큘레이션 -->
-      <div class="sidebar-section">
+      <div class="sidebar-section" data-inspector="note" data-simple-advanced="true">
         <h3 class="sidebar-title">아티큘레이션</h3>
         <div class="btn-group artic-buttons">
           <button class="artic-btn" data-artic="staccato">· 스타카토</button>
@@ -653,7 +663,7 @@
       </div>
 
       <!-- 스트럼 -->
-      <div class="sidebar-section">
+      <div class="sidebar-section" data-inspector="note">
         <h3 class="sidebar-title">스트럼</h3>
         <div class="btn-group strum-buttons">
           <button class="strum-btn" data-strum="down">
@@ -668,7 +678,7 @@
       </div>
 
       <!-- 셈여림 -->
-      <div class="sidebar-section">
+      <div class="sidebar-section" data-inspector="note" data-simple-advanced="true">
         <h3 class="sidebar-title">셈여림</h3>
         <div class="btn-group dynamic-buttons">
           <button class="dynamic-btn" data-dynamic="pp"><i>pp</i></button>
@@ -683,7 +693,7 @@
       </div>
 
       <!-- 성부 -->
-      <div class="sidebar-section">
+      <div class="sidebar-section" data-inspector="note">
         <h3 class="sidebar-title">성부</h3>
         <div class="btn-group voice-buttons">
           <button class="voice-btn active" data-voice="0">1성부 (V1)</button>
@@ -691,7 +701,7 @@
         </div>
       </div>
       <!-- 가사 절 -->
-      <div class="sidebar-section">
+      <div class="sidebar-section" data-inspector="note">
         <h3 class="sidebar-title">가사 절</h3>
         <div class="btn-group lyric-verse-buttons">
           <button class="lyric-verse-btn active" data-verse="0">1절</button>
@@ -703,7 +713,7 @@
       </div>
 
       <!-- 곡 형식 -->
-      <div class="sidebar-section">
+      <div class="sidebar-section" data-inspector="measure" data-simple-advanced="true">
         <h3 class="sidebar-title">곡 형식</h3>
         <div class="btn-group form-buttons">
           <button class="form-btn" data-form="intro">인트로</button>
